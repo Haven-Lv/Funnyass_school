@@ -8,7 +8,7 @@
 
 “睿智校园”是“趣智校园”的第三方精简版，一个面向校园公寓淋浴场景的精简 Android 客户端，目标是保留登录、余额查询和蓝牙淋浴控制等常用功能，减少与核心使用流程无关的界面干扰。
 
-本 fork 在 0.1919 基础上重做了蓝牙连接管理、设备识别与日志排查，当前版本 **0.1924**。
+本 fork 在 0.1919 基础上重做了蓝牙连接管理、设备识别与日志排查，当前版本 **0.1925**。
 
 ## 本 fork 的改动
 
@@ -62,7 +62,7 @@
 
 ## 当前状态
 
-当前版本 **0.1924**（versionCode 1924）。项目仍在测试中，可能存在不稳定、设备不兼容、接口变更或异常计费等风险，请先小范围测试，并在确认设备状态后再开始使用。
+当前版本 **0.1925**（versionCode 1925）。项目仍在测试中，可能存在不稳定、设备不兼容、接口变更或异常计费等风险，请先小范围测试，并在确认设备状态后再开始使用。
 
 已实现：
 
@@ -83,12 +83,13 @@
 
 见 [Releases](https://github.com/Haven-Lv/Funnyass_school/releases)：
 
-- `Ruizhi-Campus-0.1924.apk`：调试签名，arm64-v8a，minSdk 24，SHA-256 `745D750A59C15DE7B77B95A0718E35B529E4C80AA1831B4C315E643A2418DF13`。
-- 与上游作者版本签名不同，覆盖安装官方包前需要先卸载；与本 fork 0.1920～0.1923 同签名，可直接覆盖升级。
+- `Ruizhi-Campus-0.1925.apk`：arm64-v8a，minSdk 24，签名 `CN=Ruizhi Campus`（由 GitHub Actions 用仓库 Secrets 签名，SHA-256 见 Release 附件 `.sha256`）。
+- 与上游作者版本签名不同，覆盖安装官方包前需要先卸载。
+- 0.1925 起改用固定签名（`CN=Ruizhi Campus`），**从 0.1924 及更早版本升级需要先卸载一次**；此后各版本可直接覆盖。
 
 ## 使用方法
 
-1. 从 [Releases](https://github.com/Haven-Lv/Funnyass_school/releases) 下载 `Ruizhi-Campus-0.1924.apk` 安装；也可以用 Android Studio 自行构建。
+1. 从 [Releases](https://github.com/Haven-Lv/Funnyass_school/releases) 下载 `Ruizhi-Campus-0.1925.apk` 安装；也可以用 Android Studio 自行构建。
 2. 打开“睿智校园”，使用校园账户登录。
 3. 授予蓝牙 / “附近的设备”权限，确保蓝牙已开启。
 4. 点「扫描附近设备」。首次使用建议先比对官方 App 里的 MAC（如 `C4:7F:0E:20:5B:79`）确认是自己的表；也可以直接把 MAC 填进输入框后点「连接设备」。
@@ -122,6 +123,24 @@ app/build/outputs/apk/debug/睿智校园-<版本号>.apk
 ```
 
 最低支持 Android 7.0（API 24）。当前 APK 仅包含 `arm64-v8a` 原生库，其他 CPU 架构可能无法运行。
+
+### GitHub Actions 自动打包
+
+仓库内置 `.github/workflows/build.yml`：
+
+- push 到 `main` → 自动构建 debug APK，产物上传为 workflow artifact（保留 90 天）；
+- push `v*` 标签 → 额外把 APK 和 `.sha256` 附到对应 Release；
+- 也支持在 Actions 页面手动 `Run workflow`。
+
+签名通过仓库 Secrets 提供（不落盘、不进仓库）：
+
+| Secret | 说明 |
+| --- | --- |
+| `KEYSTORE_BASE64` | PKCS12 keystore 的 base64（`base64 -w0 release.p12`） |
+| `KEYSTORE_PASSWORD` | keystore 与 key 的口令 |
+| `KEY_ALIAS` | key 别名 |
+
+未配置这些 Secrets 时仍会构建，产物是 debug 签名。
 
 ## 隐私与安全
 
@@ -167,6 +186,7 @@ MPL-2.0 采用文件级 Copyleft：对 MPL 源文件的修改仍需按照 MPL-2.
 
 ## 改动记录
 
+- **0.1925**：设备卡片固定高度（标题/副标题单行省略、状态胶囊限制宽度、提示固定行数），连接过程中不再上下跳动；新增 GitHub Actions 自动打包（push main 即构建，可选用 Secrets 签名）。
 - **0.1924**：连不上时区分「设备没广播（可能被他人占用）」与「信号弱」；无广播 5 秒快速失败并给出提示。
 - **0.1923**：设备上他人的未结算记录改为自动结算后放行；结算完保持连接、刷新为空闲。
 - **0.1922**：设备被他人实时使用时弹窗「断开 / 强制停止对方」；用水结束自动释放设备、断开后不自动重连、连接阶段超时。
