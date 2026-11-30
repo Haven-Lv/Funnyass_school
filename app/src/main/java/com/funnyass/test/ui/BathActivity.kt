@@ -287,12 +287,13 @@ class BathActivity : AppCompatActivity(), BleManager.Listener, CmdServer.Command
             }
         val room = d?.roomName?.takeIf { it.isNotBlank() }
         val kind = d?.devTypeName?.takeIf { it.isNotBlank() }
+        // 单行显示（布局里已 maxLines=1 + ellipsize），文案尽量短，避免整张卡片上下跳
         deviceDetailTv.text = when {
             room != null && kind != null -> room + " · " + kind
             room != null -> room
-            connected -> "设备已就绪，开始前会再次校验信息"
-            hasSelection -> "已选择附近设备，正在连接"
-            else -> "请从下方扫描列表中点击选择"
+            connected -> "已就绪，开始前会再次校验"
+            hasSelection -> "正在连接…"
+            else -> "请从下方扫描列表中选择"
         }
         val mac = d?.realMac?.takeIf { it.isNotBlank() }
             ?: d?.devMac?.takeIf { it.isNotBlank() }
@@ -345,6 +346,7 @@ class BathActivity : AppCompatActivity(), BleManager.Listener, CmdServer.Command
 
     private fun setStatusText(text: String) {
         Logger.log("[ui] " + text)
+        // 状态胶囊固定单行（布局里 maxLines=1 + maxWidth），完整文案仍写进日志
         statusTv.text = text
         val active = connected && (text.contains("使用") || text.contains("结算") || text.contains("关阀"))
         statusTv.setTextColor(ContextCompat.getColor(this,
