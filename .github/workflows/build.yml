@@ -4,11 +4,6 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
-    inputs:
-      version_name:
-        description: '版本名（如 0.1925，留空则用 build.gradle.kts 里的值）'
-        required: false
-        type: string
 
 permissions:
   contents: write
@@ -21,18 +16,21 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK platform 37.0 and build-tools 36
+      - name: Install SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "$ANDROID_SDK_ROOT/cmdline-tools" -name sdkmanager -type f | head -1)
+          fi
+          echo "using $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;36.0.0"
+          echo "$ANDROID_SDK_ROOT/build-tools/36.0.0" >> "$GITHUB_PATH"
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -51,29 +49,23 @@ jobs:
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           sha256sum "$OUT" | tee "$OUT.sha256"
 
-      - name: Sign APK (if keystore secret is configured)
-        id: sign
+      - name: Sign APK
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
         env:
           KS_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           APK="${{ steps.apk.outputs.path }}"
-          if [ -z "$KS_BASE64" ]; then
-            echo "未配置 KEYSTORE_BASE64，跳过签名（产物为 debug 签名）"
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "$KS_BASE64" | base64 -d > release.jks
-          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/36.0.0)
-          "$BT/apksigner" sign --ks release.jks --ks-key-alias "$KEY_ALIAS" \
+          echo "$KS_BASE64" | base64 -d > release.p12
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" sign \
+            --ks release.p12 --ks-key-alias "$KEY_ALIAS" \
             --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
             --out signed.apk "$APK"
           mv signed.apk "$APK"
-          rm -f release.jks
-          "$BT/apksigner" verify --print-certs "$APK"
+          rm -f release.p12
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
           sha256sum "$APK" | tee "$APK.sha256"
-          echo "signed=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -84,11 +76,10 @@ jobs:
             ${{ steps.apk.outputs.path }}.sha256
           retention-days: 90
 
-      - name: Attach to release (tag push)
+      - name: Attach to release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
             ${{ steps.apk.outputs.path }}
             ${{ steps.apk.outputs.path }}.sha256
-          fail_on_unmatched_files: true
