@@ -12,6 +12,15 @@ import java.util.concurrent.TimeUnit
 
 object ApiClient {
     const val BASE = "https://v3-api.china-qzxy.cn/"
+
+    /**
+     * 旧版蓝牙接口的 phoneSystem 兼容值。
+     *
+     * 服务端从 2026-12 起对 `phoneSystem=android` 的旧蓝牙接口
+     * （rateOrder / upload / fail）返回「-1 系统版本错误,请更新到最新版本」，
+     * 而 `ios` 仍放行；登录、余额等其它接口继续用 android，不要一起改。
+     */
+    const val BLE_PHONE_SYSTEM = "ios"
     const val VERSION = "6.5.28"
     const val CONFIG_KEYS = "module_list,advertise_type,question_list,service_phone_list,banner_list_app,activity_list_app,aliCard_popup_config"
 
@@ -51,7 +60,7 @@ object ApiClient {
             ?: user.loginCode?.takeIf { it.isNotBlank() }
             ?: ""
 
-    private fun baseParams(user: UserInfo?): MutableMap<String, String> {
+    private fun baseParams(user: UserInfo?, phoneSystem: String = "android"): MutableMap<String, String> {
         val m = mutableMapOf<String, String>()
         if (user != null) {
             m["projectId"] = pid(user).toString()
@@ -61,7 +70,7 @@ object ApiClient {
             m["telPhone"] = user.telephone ?: ""
             m["loginCode"] = authCode(user)
         }
-        m["phoneSystem"] = "android"
+        m["phoneSystem"] = phoneSystem
         m["version"] = VERSION
         return m
     }
@@ -75,9 +84,14 @@ object ApiClient {
         return m
     }
 
-    fun get(user: UserInfo?, path: String, extra: Map<String, String> = emptyMap()): String {
+    fun get(
+        user: UserInfo?,
+        path: String,
+        extra: Map<String, String> = emptyMap(),
+        phoneSystem: String = "android"
+    ): String {
         val url = (BASE + path).toHttpUrlOrNull()?.newBuilder()?.apply {
-            baseParams(user).forEach { (k, v) -> addQueryParameter(k, v) }
+            baseParams(user, phoneSystem).forEach { (k, v) -> addQueryParameter(k, v) }
             extra.forEach { (k, v) -> addQueryParameter(k, v) }
         }?.build()?.toString() ?: (BASE + path)
         val b = Request.Builder().url(url).get()
@@ -89,9 +103,14 @@ object ApiClient {
         }
     }
 
-    fun post(user: UserInfo?, path: String, params: Map<String, String> = emptyMap()): String {
+    fun post(
+        user: UserInfo?,
+        path: String,
+        params: Map<String, String> = emptyMap(),
+        phoneSystem: String = "android"
+    ): String {
         val body = FormBody.Builder().apply {
-            baseParams(user).forEach { (k, v) -> add(k, v) }
+            baseParams(user, phoneSystem).forEach { (k, v) -> add(k, v) }
             params.forEach { (k, v) -> add(k, v) }
         }.build()
         val b = Request.Builder().url(BASE + path).post(body)

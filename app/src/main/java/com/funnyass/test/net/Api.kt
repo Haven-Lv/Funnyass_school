@@ -88,7 +88,8 @@ object Api {
         )
         couponId?.let { params["couponId"] = it }
         return ApiClient.parse(
-            ApiClient.post(user, "order/downRate/bluetooth/rateOrder", params),
+            ApiClient.post(user, "order/downRate/bluetooth/rateOrder", params,
+                phoneSystem = ApiClient.BLE_PHONE_SYSTEM),
             DownRateData::class.java
         )
     }
@@ -119,7 +120,8 @@ object Api {
         if (upMoney != 0) params["upMoney"] = upMoney.toString()
         if (accountType != 0) params["accountType"] = accountType.toString()
         return ApiClient.parse(
-            ApiClient.post(user, "order/upload/bluetooth/data", params),
+            ApiClient.post(user, "order/upload/bluetooth/data", params,
+            phoneSystem = ApiClient.BLE_PHONE_SYSTEM),
             UploadData::class.java
         )
     }
@@ -135,7 +137,8 @@ object Api {
             "signature" to Crypto.signNative(ApiClient.authCode(user), signParams)
         )
         return ApiClient.parse(
-            ApiClient.post(user, "order/upload/bluetooth/fail", params),
+            ApiClient.post(user, "order/upload/bluetooth/fail", params,
+            phoneSystem = ApiClient.BLE_PHONE_SYSTEM),
             Any::class.java
         )
     }

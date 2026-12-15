@@ -13,8 +13,8 @@ android {
         applicationId = "com.funnyass.miuix"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1925
-        versionName = "0.1925"
+        versionCode = 1926
+        versionName = "0.1926"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
